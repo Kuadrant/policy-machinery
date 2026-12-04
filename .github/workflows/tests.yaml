@@ -16,7 +16,7 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     env:
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
     - uses: actions/checkout@v4
     - name: Setup Go
@@ -37,7 +37,7 @@ jobs:
     name: Integration tests
     runs-on: ubuntu-latest
     env:
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
     - uses: actions/checkout@v4
     - name: Setup Go
@@ -58,7 +58,7 @@ jobs:
     name: Examples Unit tests
     runs-on: ubuntu-latest
     env:
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
       - uses: actions/checkout@v4
       - name: Setup Go
@@ -80,7 +80,7 @@ jobs:
     name: Examples integration tests
     runs-on: ubuntu-latest
     env:
-      GOTOOLCHAIN: go1.27.3
+      GOTOOLCHAIN: go1.27.4
     steps:
       - uses: actions/checkout@v4
       - name: Setup Go
