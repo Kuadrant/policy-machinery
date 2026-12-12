@@ -506,3 +506,54 @@ func TestRouteRuleNameHandling(t *testing.T) {
 		}
 	})
 }
+
+func TestLinkListenerToHTTPRouteFuncWithParentRefPort(t *testing.T) {
+	gateway := &Gateway{Gateway: BuildGateway(func(g *gwapiv1.Gateway) {
+		g.Spec.Listeners = []gwapiv1.Listener{
+			{Name: "http", Port: 80, Protocol: "HTTP"},
+			{Name: "https", Port: 443, Protocol: "HTTPS"},
+			{Name: "api", Port: 443, Protocol: "HTTPS", Hostname: ptr.To(gwapiv1.Hostname("api.example.com"))},
+		}
+	})}
+	listeners := ListenersFromGatewayFunc(gateway, 0)
+
+	testCases := []struct {
+		name        string
+		parentRef   gwapiv1.ParentReference
+		expectedIDs []string
+	}{
+		{
+			name:        "port only",
+			parentRef:   gwapiv1.ParentReference{Name: "my-gateway", Port: ptr.To(gwapiv1.PortNumber(443))},
+			expectedIDs: []string{"https", "api"},
+		},
+		{
+			name:        "port and section name",
+			parentRef:   gwapiv1.ParentReference{Name: "my-gateway", SectionName: ptr.To(gwapiv1.SectionName("http")), Port: ptr.To(gwapiv1.PortNumber(443))},
+			expectedIDs: []string{},
+		},
+		{
+			name:        "port with no listener",
+			parentRef:   gwapiv1.ParentReference{Name: "my-gateway", Port: ptr.To(gwapiv1.PortNumber(8080))},
+			expectedIDs: []string{},
+		},
+		{
+			name:        "no port",
+			parentRef:   gwapiv1.ParentReference{Name: "my-gateway"},
+			expectedIDs: []string{"http", "https", "api"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			route := &HTTPRoute{HTTPRoute: BuildHTTPRoute(func(r *gwapiv1.HTTPRoute) {
+				r.Spec.ParentRefs = []gwapiv1.ParentReference{tc.parentRef}
+			})}
+			linked := LinkListenerToHTTPRouteFunc([]*Gateway{gateway}, listeners).Func(route)
+			names := lo.Map(linked, func(o Object, _ int) string { return string(o.(*Listener).Name) })
+			if !slices.Equal(names, tc.expectedIDs) {
+				t.Errorf("linked listeners = %v, want %v", names, tc.expectedIDs)
+			}
+		})
+	}
+}
