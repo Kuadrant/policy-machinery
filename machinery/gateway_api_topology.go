@@ -683,17 +683,14 @@ func findListenerFromParentRefFunc(gateways []*Gateway, listeners []*Listener, r
 		if !ok {
 			return nil
 		}
-		if parentRef.SectionName != nil {
-			listener, ok := lo.Find(listeners, func(l *Listener) bool {
-				return l.Gateway.GetLocator() == gateway.GetLocator() && l.Name == *parentRef.SectionName
-			})
-			if !ok {
-				return nil
-			}
-			return []Object{listener}
-		}
 		return lo.FilterMap(listeners, func(l *Listener, _ int) (Object, bool) {
-			return l, l.Gateway.GetLocator() == gateway.GetLocator()
+			if l.Gateway.GetLocator() != gateway.GetLocator() {
+				return l, false
+			}
+			if parentRef.SectionName != nil && l.Name != *parentRef.SectionName {
+				return l, false
+			}
+			return l, parentRef.Port == nil || l.Port == *parentRef.Port
 		})
 	}
 }
